@@ -81,15 +81,18 @@ variable {p} {E F : Ω → Prop} [DecidablePred E] [DecidablePred F]
 theorem prob_eq_sum_ite : prob p E = ∑ ω, if E ω then p ω else 0 :=
   Finset.sum_filter _ _
 
+/-- Events with the same outcomes have the same probability. -/
 theorem prob_congr (h : ∀ ω, E ω ↔ F ω) : prob p E = prob p F := by
   unfold prob
   congr 1
   ext ω
   simp [h]
 
+/-- An impossible event has probability zero. -/
 theorem prob_eq_zero_of_forall_not (h : ∀ ω, ¬ E ω) : prob p E = 0 := by
   simp [prob, h]
 
+/-- The certain event has the total weight as its probability. -/
 theorem prob_true : prob p (fun _ => True) = ∑ ω, p ω := by
   simp [prob]
 
@@ -108,12 +111,15 @@ section Field
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {p : Ω → R}
   {E F : Ω → Prop} [DecidablePred E] [DecidablePred F]
 
+/-- No event has a negative probability. -/
 theorem prob_nonneg (hp : 0 ≤ p) : 0 ≤ prob p E :=
   Finset.sum_nonneg fun ω _ => hp ω
 
+/-- A weaker event has at least the same probability. -/
 theorem prob_mono (hp : 0 ≤ p) (h : ∀ ω, E ω → F ω) : prob p E ≤ prob p F :=
   Finset.sum_le_sum_of_subset_of_nonneg (by intro ω; simpa using h ω) fun ω _ _ => hp ω
 
+/-- An event that implies an event of probability zero has probability zero. -/
 theorem prob_eq_zero_of_imp (hp : 0 ≤ p) (h : ∀ ω, E ω → F ω) (hF : prob p F = 0) :
     prob p E = 0 :=
   le_antisymm (hF ▸ prob_mono hp h) (prob_nonneg hp)
@@ -124,12 +130,15 @@ convention for division; it is then not a probability of anything. See `sum_cond
 def condProb : R :=
   prob p (fun ω => E ω ∧ F ω) / prob p F
 
+/-- The product rule. It also holds if `F` has probability zero. -/
 theorem condProb_mul (hp : 0 ≤ p) : condProb p E F * prob p F = prob p (fun ω => E ω ∧ F ω) := by
   by_cases h : prob p F = 0
   · rw [h, mul_zero, prob_eq_zero_of_imp hp (fun _ h => h.2) h]
   · exact div_mul_cancel₀ _ h
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- Given an event of probability zero everything has conditional probability zero, by
+convention. -/
 theorem condProb_eq_zero_of_prob_eq_zero (h : prob p F = 0) : condProb p E F = 0 := by
   simp [condProb, h]
 
@@ -172,30 +181,40 @@ instance [∀ v, DecidableEq (α v)] (T : Finset V) (x : ∀ v, α v) : Decidabl
 
 variable {T U W : Finset V} {x y z : ∀ v, α v}
 
+/-- Any two assignments agree on the empty set. -/
 theorem agree_empty : Agree ∅ x y := by simp [Agree]
 
+/-- Every assignment agrees with itself. -/
 theorem Agree.refl : Agree T x x := fun _ _ => rfl
 
+/-- Agreement on `T` is symmetric. -/
 theorem Agree.symm (h : Agree T x y) : Agree T y x := fun v hv => (h v hv).symm
 
+/-- Agreement on `T` is transitive. -/
 theorem Agree.trans (h : Agree T x y) (h' : Agree T y z) : Agree T x z :=
   fun v hv => (h' v hv).trans (h v hv)
 
+/-- Assignments that agree on `T` agree on every subset of `T`. -/
 theorem Agree.mono (h : Agree T x y) (hU : U ⊆ T) : Agree U x y := fun v hv => h v (hU hv)
 
+/-- Agreement on `{v}` means the same value for `v`. -/
 theorem agree_singleton {v : V} : Agree {v} x y ↔ y v = x v := by simp [Agree]
 
+/-- Assignments that agree on all variables are equal. -/
 theorem agree_univ [Fintype V] : Agree Finset.univ x y ↔ y = x := by
   simp [Agree, funext_iff]
 
+/-- Two assignments that agree on `T` agree on `T` with the same assignments. -/
 theorem Agree.congr_left (h : Agree T x y) : Agree T x z ↔ Agree T y z :=
   ⟨h.symm.trans, h.trans⟩
 
 variable [DecidableEq V]
 
+/-- Agreement on a union is agreement on both parts. -/
 theorem agree_union : Agree (T ∪ U) x y ↔ Agree T x y ∧ Agree U x y := by
   simp only [Agree, Finset.mem_union, or_imp, forall_and]
 
+/-- Agreement on `T` with one more variable `v`. -/
 theorem agree_insert {v : V} : Agree (insert v T) x y ↔ y v = x v ∧ Agree T x y := by
   simp [Agree]
 
@@ -294,6 +313,7 @@ variable {p : (∀ v, α v) → R} {A B C S : Finset V}
 namespace CondIndep
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- Conditional independence is symmetric. -/
 theorem symm (h : CondIndep p A B S) : CondIndep p B A S := by
   intro b a s
   rw [mul_comm (prob p fun y => Agree B b y ∧ Agree S s y), ← h a b s]

@@ -67,6 +67,7 @@ def factor (v : V) (x : ∀ v, α v) : R :=
 
 variable {N : Network α R}
 
+/-- No table entry is negative. -/
 theorem factor_nonneg (v : V) (x : ∀ v, α v) : 0 ≤ N.factor v x :=
   N.table_nonneg _ _ _
 
@@ -106,6 +107,7 @@ def joint (x : ∀ v, α v) : R :=
   ∏ v, N.factor v x
 
 omit [DecidableEq V] in
+/-- No joint weight is negative. -/
 theorem joint_nonneg [IsStrictOrderedRing R] : 0 ≤ N.joint := fun x =>
   Finset.prod_nonneg fun v _ => factor_nonneg v x
 

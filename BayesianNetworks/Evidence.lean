@@ -54,11 +54,14 @@ theorem prob_congr_of_ne_zero (h : ∀ ω, p ω ≠ 0 → (E ω ↔ F ω)) : pro
   · simp [hω]
   · simp [h ω hω]
 
+/-- A conditional probability depends only on the outcomes of nonzero weight. -/
 theorem condProb_congr_of_ne_zero (h : ∀ ω, p ω ≠ 0 → (E ω ↔ F ω)) :
     condProb p E H = condProb p F H := by
   unfold condProb
   rw [prob_congr_of_ne_zero fun ω hω => and_congr_left fun _ => h ω hω]
 
+/-- Two pieces of evidence that differ only on outcomes of weight zero have the same likelihood
+ratio. -/
 theorem likelihoodRatio_congr (h : ∀ ω, p ω ≠ 0 → (E ω ↔ F ω)) :
     likelihoodRatio p E H H' = likelihoodRatio p F H H' := by
   unfold likelihoodRatio

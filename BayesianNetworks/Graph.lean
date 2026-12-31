@@ -113,15 +113,19 @@ section Ancestors
 
 variable {S T : Set V} {u v : V}
 
+/-- Every vertex of `T` counts as an ancestor of `T`. -/
 theorem subset_ancestors : T ⊆ ancestors G T := fun v hv => ⟨v, hv, .refl⟩
 
+/-- A larger set has more ancestors. -/
 theorem ancestors_mono (h : S ⊆ T) : ancestors G S ⊆ ancestors G T :=
   fun _ ⟨v, hv, huv⟩ => ⟨v, h hv, huv⟩
 
+/-- What reaches an ancestor of `T` is an ancestor of `T`. -/
 theorem mem_ancestors_of_reaches (h : ReflTransGen G.Adj u v) (hv : v ∈ ancestors G T) :
     u ∈ ancestors G T :=
   let ⟨w, hw, hvw⟩ := hv; ⟨w, hw, h.trans hvw⟩
 
+/-- The ancestors of a set form an ancestral set. -/
 theorem isAncestral_ancestors : IsAncestral G (ancestors G T) :=
   fun _ _ h => mem_ancestors_of_reaches (.single h)
 
@@ -144,6 +148,7 @@ theorem not_adj_of_reaches (hG : WellFounded G.Adj) (h : ReflTransGen G.Adj u v)
     ¬ G.Adj v u :=
   fun h' => hG.transGen.irrefl.irrefl v (.head' h' h)
 
+/-- In an acyclic graph no edge has a reverse edge. -/
 theorem not_adj_symm (hG : WellFounded G.Adj) (h : G.Adj u v) : ¬ G.Adj v u :=
   not_adj_of_reaches hG (.single h)
 
@@ -153,13 +158,16 @@ section Walks
 
 variable {S : Set V} {a b u v w : V} {l : List V}
 
+/-- Whether a step is blocked does not depend on the direction in which it is read. -/
 theorem Unblocked.symm (h : Unblocked G S u v w) : Unblocked G S w v u :=
   ⟨fun hc => h.1 hc.symm, fun hc => h.2 fun hc' => hc hc'.symm⟩
 
+/-- A step over `v` that uses an edge out of `v` on the left is not blocked if `v` is not given. -/
 theorem unblocked_of_adj_left (hG : WellFounded G.Adj) (h : G.Adj v u) (hv : v ∉ S) :
     Unblocked G S u v w :=
   ⟨fun hc => (not_adj_symm hG h hc.1).elim, fun _ => hv⟩
 
+/-- A step over `v` that uses an edge out of `v` on the right is not blocked if `v` is not given. -/
 theorem unblocked_of_adj_right (hG : WellFounded G.Adj) (h : G.Adj v w) (hv : v ∉ S) :
     Unblocked G S u v w :=
   (unblocked_of_adj_left hG h hv).symm
@@ -178,22 +186,27 @@ inductive ActiveWalk : V → V → List V → Prop
 
 namespace ActiveWalk
 
+/-- A walk from `a` starts with `a`. -/
 theorem head_eq (h : ActiveWalk G S a b l) : ∃ t, l = a :: t := by
   cases h <;> exact ⟨_, rfl⟩
 
+/-- A walk to `b` ends with `b`. -/
 theorem last_eq (h : ActiveWalk G S a b l) : l.getLast? = some b := by
   induction h with
   | single | pair => simp
   | cons _ _ _ ih => simpa using ih
 
+/-- A walk without its first vertex is a walk. -/
 theorem tail (h : ActiveWalk G S a b (a :: u :: l)) : ActiveWalk G S u b (u :: l) := by
   cases h with
   | pair => exact .single _
   | cons _ _ hl => exact hl
 
+/-- The first two vertices of a walk are joined by an edge. -/
 theorem adj (h : ActiveWalk G S a b (a :: u :: l)) : G.Adj a u ∨ G.Adj u a := by
   cases h <;> assumption
 
+/-- The second vertex of a walk with three or more vertices does not block it. -/
 theorem unblocked (h : ActiveWalk G S a b (a :: u :: v :: l)) : Unblocked G S a u v := by
   cases h; assumption
 
@@ -220,6 +233,8 @@ theorem of_append {l' : List V} (h : ActiveWalk G S a b (l' ++ u :: l)) :
     | nil => exact h.tail
     | cons y l' => exact ih h.tail
 
+/-- An active walk, described as in `ActiveTrail` and without the conditions on repetitions and
+ends. -/
 theorem iff : ActiveWalk G S a b l ↔ l.head? = some a ∧ l.getLast? = some b ∧
     (l.IsChain fun u v => G.Adj u v ∨ G.Adj v u) ∧
       ∀ u m w, [u, m, w] <:+: l → Unblocked G S u m w := by
@@ -258,6 +273,7 @@ theorem iff : ActiveWalk G S a b l ↔ l.head? = some a ∧ l.getLast? = some b 
           | cons z t => exact ⟨t, by simp_all⟩
         exact h4 x y v ⟨[], t, rfl⟩
 
+/-- An active walk can be read backwards. -/
 theorem reverse (h : ActiveWalk G S a b l) : ActiveWalk G S b a l.reverse := by
   rw [iff] at h ⊢
   obtain ⟨h1, h2, h3, h4⟩ := h
@@ -370,9 +386,11 @@ theorem exists_activeTrail_of_walk (hG : WellFounded G.Adj) (h : ActiveWalk G S 
     · obtain ⟨v, l₁, l₂, l₃, rfl⟩ := exists_split_of_not_nodup hl
       exact ih _ (by subst hn; simp) (h.cut hG) rfl
 
+/-- Every active trail is an active walk. -/
 theorem ActiveTrail.activeWalk (h : ActiveTrail G S a b l) : ActiveWalk G S a b l :=
   ActiveWalk.iff.mpr ⟨h.head, h.last, h.chain, h.unblocked⟩
 
+/-- An active trail can be read backwards. -/
 theorem ActiveTrail.reverse (h : ActiveTrail G S a b l) : ActiveTrail G S b a l.reverse :=
   let ⟨h1, h2, h3, h4⟩ := ActiveWalk.iff.mp h.activeWalk.reverse
   ⟨h1, h2, h3, List.nodup_reverse.mpr h.nodup, h4, h.last_notMem, h.head_notMem⟩
@@ -383,9 +401,11 @@ section Separation
 
 variable {A B S : Set V}
 
+/-- d-separation is symmetric. -/
 theorem DSeparated.symm (h : DSeparated G A B S) : DSeparated G B A S :=
   fun b hb a ha _ hl => h a ha b hb _ hl.reverse
 
+/-- d-separation passes to smaller sets on both sides. -/
 theorem DSeparated.mono {A' B' : Set V} (h : DSeparated G A B S) (hA : A' ⊆ A) (hB : B' ⊆ B) :
     DSeparated G A' B' S :=
   fun a ha b hb => h a (hA ha) b (hB hb)

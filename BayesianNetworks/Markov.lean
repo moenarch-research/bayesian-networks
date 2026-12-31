@@ -117,6 +117,7 @@ theorem Factorizes.globalMarkov (h : Factorizes G p) : GlobalMarkov G p := by
   exact fun _ _ _ => N.condIndep_of_dSeparated
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- The global Markov property implies the local one. -/
 theorem GlobalMarkov.localMarkov (hG : WellFounded G.Adj) (h : GlobalMarkov G p) :
     LocalMarkov G p := by
   classical
