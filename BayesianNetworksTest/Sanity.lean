@@ -107,6 +107,92 @@ example : ¬ DSeparated G ({0} : Finset (Fin 4)) ({0} : Finset (Fin 4)) ({3} : F
 /-- A graph with a cycle is not well-founded. -/
 example : ¬ WellFounded (graphOf 3 [(0, 1), (1, 2), (2, 0)]).Adj := by decide +kernel
 
+/-- The same with the decision procedure `decidableDSeparated`, for sets with two vertices: the
+middle vertex 2 separates its parents from its child, and without it they are connected. -/
+example : DSeparated G ({0, 1} : Finset (Fin 4)) ({3} : Finset (Fin 4)) ({2} : Finset (Fin 4)) ∧
+    ¬ DSeparated G ({0, 1} : Finset (Fin 4)) ({3} : Finset (Fin 4)) ((∅ : Finset (Fin 4))) := by
+  constructor
+  · exact @of_decide_eq_true _ (decidableDSeparated wellFounded_G {0, 1} {3} {2})
+      (by decide +kernel)
+  · exact @of_decide_eq_false _ (decidableDSeparated wellFounded_G {0, 1} {3} ∅) (by decide +kernel)
+
+/-- An active walk may pass a vertex twice. The way from 0 over 2 to 3 and back over 2 to 1 is
+active if 3 is given: 3 is a collider on it, and 2 is not. As a trail it is not allowed. -/
+example : ActiveWalk G {3} 0 1 [0, 2, 3, 2, 1] ∧ ¬ ActiveTrail G {3} 0 1 [0, 2, 3, 2, 1] := by
+  have h2 {u w : Fin 4} (h : ¬ (G.Adj u 2 ∧ G.Adj w 2)) : Unblocked G {3} u 2 w :=
+    ⟨fun hc => (h hc).elim, fun _ => by decide⟩
+  refine ⟨.cons (by decide) (h2 (by decide)) (.cons (by decide) ?_ (.cons (by decide)
+    (h2 (by decide)) (.pair (by decide)))), fun h => absurd h.nodup (by decide)⟩
+  exact ⟨fun _ => ⟨3, rfl, .refl⟩, fun hc => (hc ⟨by decide, by decide⟩).elim⟩
+
+/-- The ends of an active walk may be given, which is not allowed for a trail. A given vertex in the
+middle of a chain blocks both. -/
+example : ActiveWalk G {0} 0 2 [0, 2] ∧ ¬ ActiveTrail G {0} 0 2 [0, 2] ∧
+    ¬ ActiveWalk G {2} 0 3 [0, 2, 3] := by
+  refine ⟨.pair (by decide), fun h => h.head_notMem rfl, fun h => ?_⟩
+  exact h.unblocked.2 (fun hc => absurd hc.2 (by decide)) rfl
+
+/-! ### The moral graph -/
+
+instance (n : ℕ) (E : List (Fin n × Fin n)) : DecidableRel (moralGraph (graphOf n E)).Adj :=
+  fun u v => inferInstanceAs (Decidable (u ≠ v ∧ ((graphOf n E).Adj u v ∨ (graphOf n E).Adj v u ∨
+    ∃ c, (graphOf n E).Adj u c ∧ (graphOf n E).Adj v c)))
+
+/-- The parents 0 and 1 of 2 are joined, and the directions are forgotten. -/
+example : ∀ u v, (moralGraph G).Adj u v ↔
+    s(u, v) ∈ [s(0, 1), s(0, 2), s(1, 2), s(2, 3)] := by decide +kernel
+
+/-- In the subgraph on 0, 2, 3 the vertex 1 has lost its edge. -/
+example : ∀ u v, (restrict G {0, 2, 3}).Adj u v ↔
+    (u, v) ∈ [((0 : Fin 4), (2 : Fin 4)), (2, 3)] := by
+  intro u v
+  simp only [restrict, Set.mem_insert_iff, Set.mem_singleton_iff]
+  revert u v
+  decide +kernel
+
+/-- A set is ancestral if it is closed under parents: with 2 it contains 0 and 1. -/
+example : IsAncestral G {0, 1, 2} ∧ IsAncestral G {0} ∧ IsAncestral G ∅ ∧
+    ¬ IsAncestral G {0, 2} ∧ ¬ IsAncestral G {3} := by
+  refine ⟨?_, ?_, fun u v _ h => h, fun h => ?_, fun h => ?_⟩
+  · unfold IsAncestral; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; decide +kernel
+  · unfold IsAncestral; simp only [Set.mem_singleton_iff]; decide +kernel
+  · have := @h 1 2 (by decide) (by simp)
+    simp at this
+  · have := @h 2 3 (by decide) (by simp)
+    simp at this
+
+theorem mem_ancestors_iff (T : Finset (Fin 4)) (v : Fin 4) :
+    v ∈ ancestors G (T : Set (Fin 4)) ↔ v ∈ ancestorsFinset G T := by
+  rw [← coe_ancestorsFinset, Finset.mem_coe]
+
+/-- Nothing given: the ancestral set of 0 and 1 leaves out their child, so they are not joined in
+its moral graph, and they are separated. -/
+example : MoralSeparated G {0} {1} ∅ := by
+  have hset : ({0} ∪ {1} ∪ ∅ : Set (Fin 4)) = (({0, 1} : Finset (Fin 4)) : Set (Fin 4)) := by
+    ext v; revert v; simp [or_comm]
+  have hadj : ∀ u v, ¬ (restrict G (ancestors G ({0} ∪ {1} ∪ ∅))).Adj u v := by
+    simp only [hset, restrict, mem_ancestors_iff]
+    decide +kernel
+  rintro a rfl b rfl p
+  cases p with
+  | cons h _ =>
+    obtain ⟨-, h | h | ⟨c, h, -⟩⟩ := h
+    exacts [(hadj _ _ h).elim, (hadj _ _ h).elim, (hadj _ _ h).elim]
+
+/-- If 3 is given, the ancestral set contains the common child 2. Then 0 and 1 are joined, and the
+walk that consists of this edge avoids 3. -/
+example : ¬ MoralSeparated G {0} {1} {3} := by
+  intro h
+  have hset : ({0} ∪ {1} ∪ {3} : Set (Fin 4)) = (({0, 1, 3} : Finset (Fin 4)) : Set (Fin 4)) := by
+    ext v
+    simp only [Set.mem_union, Set.mem_singleton_iff, Finset.coe_insert, Finset.coe_singleton,
+      Set.mem_insert_iff, or_assoc]
+  have hadj : (moralGraph (restrict G (ancestors G ({0} ∪ {1} ∪ {3})))).Adj 0 1 := by
+    simp only [hset, moralGraph, restrict, mem_ancestors_iff]
+    decide +kernel
+  obtain ⟨s, rfl, hs⟩ := h 0 rfl 1 rfl (.cons hadj .nil)
+  exact absurd (show (3 : Fin 4) ∈ [0, 1] from hs) (by decide)
+
 /-! ### Markov properties -/
 
 /-- The graph with two vertices and no edge. -/

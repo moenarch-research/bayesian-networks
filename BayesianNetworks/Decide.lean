@@ -65,6 +65,7 @@ private theorem expand_closure (s : Finset V) : expand r (closure r s) = closure
     have := (key _ le_rfl).trans (Finset.card_le_univ _)
     omega
 
+/-- The closure of `s` consists of what can be reached from `s` in any number of steps. -/
 theorem mem_closure_iff {s : Finset V} {v : V} :
     v ∈ closure r s ↔ ∃ u ∈ s, ReflTransGen r u v := by
   constructor
@@ -107,6 +108,7 @@ instance decidableWellFounded : Decidable (WellFounded G.Adj) :=
 /-- The vertices with a directed path into `T`. -/
 def ancestorsFinset (T : Finset V) : Finset V := closure (fun u v => G.Adj v u) T
 
+/-- The computed set of ancestors is the set `ancestors`. -/
 theorem coe_ancestorsFinset (T : Finset V) :
     (ancestorsFinset G T : Set V) = ancestors G (T : Set V) := by
   ext u
